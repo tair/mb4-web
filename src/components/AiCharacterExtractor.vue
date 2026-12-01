@@ -59,6 +59,9 @@ const MAX_WAIT_MS = 10 * 60 * 1000
 // Consecutive failed polls tolerated before giving up, so a brief network
 // blip does not lose a job that is still running.
 const MAX_POLL_FAILURES = 3
+// A status check normally answers in well under a second. One that hangs is
+// abandoned and counts as a failed poll, so the wait limit still applies.
+const POLL_REQUEST_TIMEOUT_MS = 15000
 
 // Thrown when the component unmounts while a job is running.
 class ExtractionCancelled extends Error {}
@@ -134,8 +137,12 @@ async function pollForResult(jobId) {
     }
 
     let job
+    const abortPoll = new AbortController()
+    const pollTimer = setTimeout(() => abortPoll.abort(), POLL_REQUEST_TIMEOUT_MS)
     try {
-      const response = await apiService.get(`/curator/process-pdf/jobs/${jobId}`)
+      const response = await apiService.get(`/curator/process-pdf/jobs/${jobId}`, {
+        signal: abortPoll.signal,
+      })
       job = await response.json()
       failedPolls = 0
     } catch (error) {
@@ -146,9 +153,16 @@ async function pollForResult(jobId) {
       }
       failedPolls++
       if (failedPolls >= MAX_POLL_FAILURES) {
+        if (abortPoll.signal.aborted) {
+          throw new Error(
+            'The server stopped responding while your document was being processed. Please try again.'
+          )
+        }
         throw error
       }
       continue
+    } finally {
+      clearTimeout(pollTimer)
     }
 
     if (job.status === 'done') {
