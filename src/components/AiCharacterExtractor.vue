@@ -48,7 +48,8 @@ import { apiService } from '@/services/apiService.js'
 import { Character, CharacterState, CharacterType } from '@/lib/matrix-parser/MatrixObject.ts'
 import { useNotifications } from '@/composables/useNotifications'
 
-// Cap sent to the AI when the matrix's own character count is unknown.
+// Upper bound sent to the AI as the number of characters to extract. It is
+// always this cap, never the matrix's own count: see extractCharactersFromPdf.
 const UNBOUNDED_CHARACTER_CAP = 1000
 
 // Extraction runs as a background job on the server, because it can take longer
@@ -219,10 +220,11 @@ async function extractCharactersFromPdf() {
   try {
     const formData = new FormData()
     formData.append('pdf_file', pdfFile.value)
-    formData.append(
-      'total_characters',
-      String(props.totalCharacters > 0 ? props.totalCharacters : UNBOUNDED_CHARACTER_CAP)
-    )
+    // Never send the matrix's character count. The AI's instructions present the
+    // number as a fact about the document, so it trims or pads its list to fit,
+    // and the count check below could never catch a document that disagrees with
+    // the matrix (MB4-466).
+    formData.append('total_characters', String(UNBOUNDED_CHARACTER_CAP))
     formData.append('page_range', props.pageRange)
     formData.append('zero_indexed', String(props.zeroIndexed))
 
