@@ -93,7 +93,29 @@ export function getTaxonName(
   }
 
   const name = names.length > 0 ? names.join(' ') : lastName
-  return (showExtinctMarker && taxon.is_extinct ? '† ' : ' ') + name
+  // No leading space, and the extinct marker sits directly against the name,
+  // matching TaxonomicName.vue (MB4-484).
+  return (showExtinctMarker && isExtinctTaxon(taxon) ? '†' : '') + name
+}
+
+/**
+ * Whether the taxon is marked extinct. The API sends is_extinct as a number
+ * or as the strings "0"/"1", so "0" must not count as extinct.
+ */
+export function isExtinctTaxon(taxon: { [key: string]: unknown }): boolean {
+  const value = taxon?.is_extinct
+  return value === 1 || value === '1' || value === true
+}
+
+/**
+ * Compares two taxon names for sorting. Empty names sort first, and two empty
+ * names compare equal, so the comparison stays consistent either way round.
+ */
+export function compareTaxonNames(nameA: string, nameB: string): number {
+  if (!nameA || !nameB) {
+    return (nameA ? 1 : 0) - (nameB ? 1 : 0)
+  }
+  return nameA.localeCompare(nameB)
 }
 
 export const TAXA_COLUMN_NAMES: string[] = Object.values(TaxaColumns)
@@ -147,17 +169,10 @@ export function sortTaxaAlphabetically(
   taxa: Array<{ [key: string]: any }>,
   otu: TaxaColumns = TaxaColumns.GENUS
 ): Array<{ [key: string]: any }> {
-  return [...taxa].sort((a, b) => {
-    const nameA = getTaxonName(a, otu, false)
-    if (!nameA) {
-      return -1
-    }
-
-    const nameB = getTaxonName(b, otu, false)
-    if (!nameB) {
-      return -1
-    }
-
-    return nameA.localeCompare(nameB)
-  })
+  return [...taxa].sort((a, b) =>
+    compareTaxonNames(
+      getTaxonName(a, otu, false),
+      getTaxonName(b, otu, false)
+    )
+  )
 }
