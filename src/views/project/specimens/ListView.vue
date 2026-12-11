@@ -9,6 +9,7 @@ import SpecimenName from '@/components/project/SpecimenName.vue'
 import {
   TAXA_COLUMN_NAMES,
   TaxaColumns,
+  compareTaxonNames,
   getTaxonName,
   nameColumnMap,
   sortTaxaAlphabetically,
@@ -44,25 +45,18 @@ const filteredSpecimens = computed(() => {
         return aKey.localeCompare(bKey)
       }
 
-      const nameA = getTaxonName(
-        taxaStore.getTaxonById(a.taxon_id),
-        TaxaColumns.GENUS,
-        false
+      return compareTaxonNames(
+        getTaxonName(
+          taxaStore.getTaxonById(a.taxon_id),
+          TaxaColumns.GENUS,
+          false
+        ),
+        getTaxonName(
+          taxaStore.getTaxonById(b.taxon_id),
+          TaxaColumns.GENUS,
+          false
+        )
       )
-      if (!nameA) {
-        return -1
-      }
-
-      const nameB = getTaxonName(
-        taxaStore.getTaxonById(b.taxon_id),
-        TaxaColumns.GENUS,
-        false
-      )
-      if (!nameB) {
-        return -1
-      }
-
-      return nameA.localeCompare(nameB)
     })
 })
 
