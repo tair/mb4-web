@@ -1035,9 +1035,8 @@ onUnmounted(() => {
               @extraction-error="handleExtractionError"
             />
 
-            <!-- Beta warning for AI-extracted characters -->
+            <!-- Warning for AI-extracted characters -->
             <div v-if="isAiExtracted && importedMatrix?.characters && importedMatrix.characters.size > 0" class="ai-beta-warning">
-              <span class="beta-badge">Beta</span>
               These characters were extracted using AI and may contain errors. Please review them carefully before proceeding.
             </div>
 
@@ -1568,19 +1567,6 @@ onUnmounted(() => {
   margin-bottom: 16px;
   font-size: 14px;
   color: #856404;
-}
-
-.ai-beta-warning .beta-badge {
-  display: inline-block;
-  background: #e67e22;
-  color: white;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-right: 8px;
 }
 
 .duplicate-characters {
